@@ -142,6 +142,7 @@ New to LOYA NG? [Docs/GETTING-STARTED.md](Docs/GETTING-STARTED.md) walks through
   sudo apt install python3-venv python3-pip python3-gi gir1.2-webkit2-4.1 gobject-introspection
   ```
   (`gir1.2-webkit2-4.0` on older distros). The launcher builds `.venv_linux` with `--system-site-packages` so the distro's own PyGObject is used; the `pywebview[gtk]` pip extra is deliberately not used, because it pins a PyGObject version that has to be built from source.
+- **macOS** (11 Big Sur or newer, Intel or Apple silicon): nothing beyond Python 3.10+ from [python.org](https://www.python.org/downloads/macos/) or Homebrew (`brew install python@3.12`). The window uses macOS's built-in WebKit through pywebview's Cocoa backend; see [Docs/MACOS.md](Docs/MACOS.md).
 - Python packages are installed automatically from [`Requirements.json`](Requirements.json): pywebview, cryptography, mcp, python-docx, fpdf2, pillow, sqlcipher3 and argon2-cffi, among others (all pinned).
 
 ### Install and run
@@ -160,11 +161,19 @@ cd LOYA
 python RunLOYA.py
 ```
 
+**macOS** (Terminal)
+```bash
+git clone https://github.com/emaldos/LOYA.git
+cd LOYA
+python3 RunLOYA.py
+```
+
 [`RunLOYA.py`](RunLOYA.py) is the launcher. On the first run it creates a local virtual environment (`.venv_linux` or `.venv_windows`), installs the packages, validates the runtime and opens the app in its own native window. If venv creation fails on Linux, it prints the exact package to install (usually `python3-venv`).
 
 **Install packages**
 - **Kali**: build a `.deb` with `python3 tools/build_deb.py`, then `sudo apt install ./dist/loya-ng_X.Y.Z_all.deb`. Your data stays in `~/.local/share/loya-ng`.
 - **Windows**: `Install\install-windows.cmd` installs LOYA for your user, with a Start menu shortcut and an entry in Settings > Apps. Uninstalling keeps your data unless you ask.
+- **macOS**: build `LOYA NG.app` and a `.dmg` with `python3 tools/build_macos_app.py`, then drag the app to Applications. Your data stays in `~/Library/Application Support/LOYA NG`. See [Docs/MACOS.md](Docs/MACOS.md).
 
 | Option | What it does |
 |---|---|
