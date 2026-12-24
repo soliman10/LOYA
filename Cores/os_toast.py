@@ -27,7 +27,17 @@ def notification_daemon_available():
         return activatable.returncode==0 and _NOTIFY_BUS_NAME in (activatable.stdout or "")
     except Exception:
         return False
+def _is_macos():return sys.platform=="darwin"
+# Title and message reach AppleScript only as `on run argv` arguments, never inside the script text, so no quoting
+# or escaping can turn a report name into code.
+_MACOS_NOTIFY_SCRIPT=("on run argv","display notification (item 2 of argv) with title (item 1 of argv) subtitle (item 3 of argv)","end run")
+def _send_macos(title,message,app_name):
+    command=["osascript"]
+    for line in _MACOS_NOTIFY_SCRIPT:command+=["-e",line]
+    r=subprocess.run(command+[str(app_name or ""),str(message or ""),str(title or "")],capture_output=True,timeout=6,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    return r.returncode==0
 def available():
+    if _is_macos():return shutil.which("osascript") is not None
     if _is_windows():return True
     try:
         if subprocess.run(["which","notify-send"],capture_output=True,timeout=2).returncode!=0:return False
@@ -36,6 +46,7 @@ def available():
     return notification_daemon_available()
 def send(title,message,app_name="LOYA NG"):
     try:
+        if _is_macos():return _send_macos(title,message,app_name)
         if _is_windows():return _send_windows(title,message,app_name)
         return _send_linux(title,message,app_name)
     except Exception:

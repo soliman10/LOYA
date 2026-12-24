@@ -69,6 +69,8 @@ def _log(msg,level="INFO"):
         pass
 def _is_win():
     return os.name=="nt"
+def _is_macos():
+    return sys.platform=="darwin"
 def _console_python():
     py=os.path.abspath(sys.executable)
     if _is_win() and py.lower().endswith("pythonw.exe"):
@@ -277,6 +279,8 @@ def _read_requirements(p):
             extra=str(it.get("linux_extra","") or "").strip()
             if not n:
                 continue
+            if _is_macos():
+                extra=""  # the extra pulls GTK bindings for Linux; macOS uses pywebview's Cocoa/WebKit backend (pyobjc)
             if extra and not _is_win():
                 n=f"{n}[{extra}]"
             out.append(n+v)
@@ -590,6 +594,20 @@ def _check_linux_webview_runtime(py):
     )
     rc,tail=_run([py,"-c",code],"Verifying WebKitGTK runtime")
     return rc==0,tail
+def _check_macos_webview_runtime(py):
+    code=(
+        "import sys,traceback\n"
+        "try:\n"
+        "    import webview\n"
+        "    import WebKit\n"
+        "    from webview.platforms import cocoa\n"
+        "except Exception:\n"
+        "    traceback.print_exc()\n"
+        "    sys.exit(1)\n"
+        "print('WEBVIEW_IMPORT_OK')\n"
+    )
+    rc,tail=_run([py,"-c",code],"Verifying Cocoa WebKit runtime")
+    return rc==0,tail
 _CRITICAL_IMPORTS=("webview",)
 def _venv_imports_ok(py):
     """The app's own critical packages import in the venv. A cached "requirements up to date" is not trusted without it."""
@@ -602,9 +620,20 @@ def _check_webview_runtime(py):
     if _is_win():
         info=_webview2_info()
         return bool(info.get("ok")),""
+    if _is_macos():
+        return _check_macos_webview_runtime(py)
     return _check_linux_webview_runtime(py)
 def _webview_runtime_help(tail=""):
     lines=[]
+    if _is_macos():
+        lines.append("pywebview's Cocoa/WebKit backend could not be imported for this Python environment.")
+        lines.append("LOYA NG uses macOS's built-in WebKit through pyobjc, which pip installs with pywebview.")
+        lines.append("Delete the .venv_linux folder next to RunLOYA.py and run it again to rebuild the environment.")
+        if tail:
+            lines.append("")
+            lines.append("Import traceback:")
+            lines.append(tail)
+        return "\n".join(lines).strip()
     if _is_win():
         lines.append("Microsoft Edge WebView2 Runtime was not detected.")
         lines.append("LOYA NG needs the WebView2 Runtime to display its interface.")
@@ -695,6 +724,13 @@ def _unix_process_info(pid):
     except OSError:
         return False,""
     ident=""
+    if _is_macos():
+        # macOS has no /proc: ask ps for the command line (the interpreter path comes first, as /proc/<pid>/exe would).
+        try:
+            r=subprocess.run(["ps","-p",str(int(pid)),"-o","command="],capture_output=True,text=True,timeout=5,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            if r.returncode==0:ident=(r.stdout or "").strip()
+        except Exception:
+            pass
     try:
         ident=os.readlink(f"/proc/{int(pid)}/exe")
     except OSError:
@@ -889,6 +925,9 @@ def main():
             _log(f"Failed to create venv: {tail}","ERROR")
             _ui_error("Failed to create venv")
             print(tail)
+            if _is_macos():
+                print("\n"+_c("Hint:","bold","cyan")+" Install Python 3.10 or newer from python.org or Homebrew (brew install python), then run RunLOYA.py with it.")
+                return 3
             if not _is_win():
                 pkg="python3-venv"
                 m=re.search(r"apt install (\S+)",tail or "")
