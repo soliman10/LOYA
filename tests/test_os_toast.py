@@ -29,11 +29,14 @@ class _Fake:
 class ToastAvailabilityTests(unittest.TestCase):
     def setUp(self):
         self._is_windows=os_toast._is_windows
+        self._is_macos=os_toast._is_macos
         self._shutil=os_toast.shutil
         self._subprocess=os_toast.subprocess
         os_toast._is_windows=lambda:False
+        os_toast._is_macos=lambda:False  # these cases simulate Linux, whatever the host
     def tearDown(self):
         os_toast._is_windows=self._is_windows
+        os_toast._is_macos=self._is_macos
         os_toast.shutil=self._shutil
         os_toast.subprocess=self._subprocess
     def _install(self,fake):
@@ -64,10 +67,13 @@ class ToastAvailabilityTests(unittest.TestCase):
 class ToastSendTests(unittest.TestCase):
     def setUp(self):
         self._is_windows=os_toast._is_windows
+        self._is_macos=os_toast._is_macos
         self._subprocess=os_toast.subprocess
         os_toast._is_windows=lambda:False
+        os_toast._is_macos=lambda:False  # these cases simulate Linux, whatever the host
     def tearDown(self):
         os_toast._is_windows=self._is_windows
+        os_toast._is_macos=self._is_macos
         os_toast.subprocess=self._subprocess
     def test_send_passes_the_app_name_and_text(self):
         fake=_Fake()
